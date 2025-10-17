@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wróżbita Książe — AI Fortune Teller</title>
+  <meta name="description" content="Losuj przepowiednie, klikaj karty tarota po prawej i baw się magią wulgarno‑ziomkową. Made by mlodyksiaxe." />
+  <style>
+    :root{
+      --bg0:#0a0a0f; --ink:#e5e7eb; --vio:#a78bfa; --cyan:#22d3ee; --pink:#f472b6; --gold:#facc15;
+      --panel: linear-gradient(180deg,#0f0b1a99,#0a0a0fb3);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:radial-gradient(120vmax 120vmax at 20% 20%,#0b0b14 0%,#0a0a0f 40%,#07070b 100%) fixed;overflow-x:hidden}
+
+    .stars, .stars:before, .stars:after{position:fixed;inset:0;content:"";z-index:-3;background-repeat:repeat;background-image:radial-gradient(2px 2px at 20px 30px,#ffffff50 50%,transparent 51%),radial-gradient(1px 1px at 50px 80px,#ffffff40 50%,transparent 51%),radial-gradient(1px 1px at 90px 10px,#ffffff30 50%,transparent 51%);animation:drift 120s linear infinite}
+    .stars:before{animation-duration:160s;opacity:.6;filter:blur(1px)}
+    .stars:after{animation-duration:200s;opacity:.4;filter:blur(2px)}
+    @keyframes drift {from{transform:translateY(0)} to{transform:translateY(-600px)}}
+
+    .container{max-width:1080px;margin:0 auto;padding:24px;min-height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}
+    .sigil{width:44px;height:44px;border-radius:50%;position:relative;background:conic-gradient(from 180deg,#3b2a7a,#6b21a8,#1e1b4b,#3b2a7a);box-shadow:0 0 40px #8f7bff55,inset 0 0 18px #8f7bff55}
+    .sigil:after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#e9d5ff;text-shadow:0 0 12px #a78bfa,0 0 24px #a78bfa}
+    h1{font-size:clamp(22px,3vw,36px);margin:0}
+
+    .card{background:var(--panel);border:1px solid #ffffff1a;border-radius:18px;padding:20px;box-shadow:0 12px 40px #00000080,0 0 0 1px #ffffff0d inset}
+    .grid{display:grid;gap:16px;grid-template-columns:1fr;flex:1}
+    @media (min-width:980px){.grid{grid-template-columns:1.2fr .8fr}}
+
+    .sphere-wrap{position:relative;display:grid;place-items:center;margin:24px 0}
+    .sphere{width:min(480px,84vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff0d 0%,#c4b5fd15 18%,#000 52%),radial-gradient(closest-side at 60% 60%,#6d28d9aa 0%,#4c1d95 35%,#0b071c 70%);box-shadow:0 0 40px #8f7bff55,inset 0 0 80px #8f7bff40,inset 0 0 140px #000000cc;border:1px solid #ffffff22;position:relative;overflow:hidden}
+    .glow-ring{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(from 0deg,#a78bfa22,#f472b622,#22d3ee22,#a78bfa22);filter:blur(12px);z-index:-1}
+    .sigils{position:absolute;inset:10%;border-radius:50%;border:1px dashed #a78bfa33;display:grid;place-items:center;animation:spin 40s linear infinite}
+    .sigils span{opacity:.5;letter-spacing:6px}
+    @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+    .fortune{font-size:clamp(18px,2.4vw,24px);text-align:center;line-height:1.4;margin:12px 0 0}
+    .category{margin-top:10px;opacity:.9;font-size:14px;text-transform:uppercase;letter-spacing:.12em;color:#d0baff}
+    .controls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+    .btn{--b:#ffffff24;--bg:#151226;--bx:#000000aa;display:inline-flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--b);background:var(--bg);cursor:pointer;text-decoration:none;color:var(--ink);box-shadow:0 6px 16px var(--bx);transition:transform .08s ease, box-shadow .2s ease, border-color .2s ease}
+    .btn:hover{border-color:#a78bfa77;box-shadow:0 10px 24px #000000aa,0 0 24px #a78bfa22}
+    .btn:active{transform:translateY(1px)}
+
+    /* ======= Luck meter (kolorowy pasek) ======= */
+    .meter{margin-top:8px}
+    .bar{height:12px;width:100%;border-radius:999px;background:#ffffff14;position:relative;overflow:hidden;border:1px solid #ffffff1f}
+    .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--gold));box-shadow:0 0 12px #a78bfa66 inset,0 0 28px #a78bfa55;transition:width 900ms cubic-bezier(.22,.8,.26,.99)}
+    .luck-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .luck-val{font-variant-numeric:tabular-nums;font-weight:700}
+
+    /* ======= EXTRA FEATURE under fortune ======= */
+    .extra{margin-top:18px;padding-top:12px;border-top:1px solid #ffffff1a}
+    .extra-title{font-weight:700;margin:0 0 6px 0}
+    .extra-text{opacity:.9;margin:0 0 10px 0}
+
+    /* ======= Tarot (RIGHT) ======= */
+    .tarot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:10px}
+    .tarot{position:relative;aspect-ratio:2/3;border-radius:14px;border:1px solid #ffffff22;overflow:hidden;cursor:pointer}
+    .tarot .inner{position:relative;inset:0;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s}
+    .tarot.is-flipped .inner{transform:rotateY(180deg)}
+    .tarot .face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;padding:10px;text-align:center}
+    .tarot .front{background:linear-gradient(135deg,#1e1b4b,#3b2a7a,#0b0b14);} 
+    .tarot .back{background:linear-gradient(160deg,#0b0b14,#1f1144);transform:rotateY(180deg)}
+    .tarot svg{width:70%;height:auto;opacity:.9;filter:drop-shadow(0 0 12px #a78bfa77)}
+    .cap{font-size:12px;opacity:.9;margin-top:6px}
+    .aside-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .input{flex:1;min-width:200px;padding:10px;border-radius:10px;background:#0b0b14;border:1px solid #ffffff1c;color:var(--ink)}
+    .muted{opacity:.7}
+
+    /* ======= BOTTOM-in-panel: Taśma + Konstelacja + Odliczanie ======= */
+    .panel-bottom{margin-top:18px;display:grid;gap:12px}
+    .ticker{position:relative;overflow:hidden;border-radius:14px;border:1px solid #ffffff1a;background:linear-gradient(180deg,#0f0b1a88,#0a0a0faa)}
+    .ticker-track{display:flex;gap:32px;white-space:nowrap;animation:slide 30s linear infinite;padding:10px 16px}
+    .tick{opacity:.9}
+    @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .cosmo{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:760px){.cosmo{grid-template-columns:1fr 1fr}}
+    .cosmo-card{background:var(--panel);border:1px solid #ffffff1a;border-radius:18px;padding:14px}
+    .cosmo h4{margin:0 0 8px 0}
+    canvas#constellation{width:100%;height:220px;border-radius:12px;display:block;background:radial-gradient(120% 100% at 10% 10%,#0b0b14,#0a0a0f)}
+    .countdown{font-variant-numeric:tabular-nums;font-size:14px}
+    footer{margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="sigil" aria-hidden="true"></div>
+        <div>
+          <h1>Wróżbita Książe — AI Fortune Teller</h1>
+        </div>
+      </div>
+      <button class="btn tip" id="dont" data-tip="Serio, nie klikaj…">Nie klikaj</button>
+    </header>
+
+    <main class="grid" role="main">
+      <!-- ==== LEFT: Fortune ==== -->
+      <section id="panel-fortune" class="card" role="region" aria-label="Przepowiednie">
+        <h2 style="margin:0 0 8px 0">Twoja przepowiednia</h2>
+        <p class="muted" style="margin:0">Losowana na podstawie aliasu. Możesz losować <b>bez limitu</b> — na przypale albo wcale 😈</p>
+
+        <div class="sphere-wrap">
+          <div class="glow-ring" aria-hidden="true"></div>
+          <div class="sphere" id="sphere" aria-live="polite">
+            <div class="sigils"><span>✶ ✷ ✹ ✺ ✻ ✼ ✽ ✾ ✿ ❂ ❈ ❉ ❊</span></div>
+          </div>
+        </div>
+
+        <div id="fortuneText" class="fortune">…losuję dla Ciebie mądrość wszechświata…</div>
+        <div id="fortuneCat" class="category">— — —</div>
+
+        <div class="controls">
+          <button class="btn" id="reroll"><span>🎲</span>Losuj</button>
+          <button class="btn" id="share"><span>📤</span>Udostępnij</button>
+          <button class="btn" id="copy"><span>📋</span>Kopiuj tekst</button>
+        </div>
+
+        <div class="meter">
+          <div class="luck-row">
+            <div class="muted">Szczęście dnia</div>
+            <div class="luck-val" id="luckVal">0%</div>
+          </div>
+          <div class="bar" aria-hidden="true"><div class="fill" id="luckFill"></div></div>
+        </div>
+
+        <!-- ===== EXTRA FEATURE here ===== -->
+        <div class="extra" id="extraBox">
+          <div class="extra-title">Kosmiczne Wyzwanie Dnia 🌌</div>
+          <p class="extra-text" id="challengeText">Kliknij, by wylosować zadanie, które poprawi dzień każdemu — nie tylko wtajemniczonym 😉</p>
+          <div class="controls">
+            <button class="btn" id="challengeBtn">🎯 Wylosuj wyzwanie</button>
+            <button class="btn" id="challengeShare">📤 Udostępnij wyzwanie</button>
+          </div>
+        </div>
+
+        <!-- ===== MOVED BOTTOM CONTENT INTO PANEL ===== -->
+        <div class="panel-bottom">
+          <div class="ticker" aria-live="polite">
+            <div class="ticker-track" id="tickerTrack"></div>
+          </div>
+          <div class="cosmo">
+            <div class="cosmo-card">
+              <h4>Gwiezdna Konstelacja Dnia ✨</h4>
+              <canvas id="constellation" width="1024" height="440" aria-label="Losowa konstelacja"></canvas>
+              <div class="controls">
+                <button class="btn" id="regenConstellation">🌟 Przetasuj gwiazdy</button>
+                <button class="btn" id="saveConstellation">🖼️ Zapisz PNG</button>
+              </div>
+            </div>
+            <div class="cosmo-card">
+              <h4>Odliczanie do północy 🕛</h4>
+              <p class="muted">Nowe energie, nowy seed losu. Zmiana dnia = świeża runda.</p>
+              <div class="countdown" id="countdown">--:--:--</div>
+              <div class="extra" style="margin-top:12px">
+                <div class="extra-title">Afirmacja na spokój</div>
+                <p class="extra-text" id="affirmation">Oddycham. Robię mały krok. To wystarczy.</p>
+                <div class="controls">
+                  <button class="btn" id="newAff">💬 Losuj afirmację</button>
+                  <button class="btn" id="copyAff">📋 Kopiuj</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==== RIGHT: Settings + Tarot ==== -->
+      <aside class="card" role="complementary" aria-label="Panel boczny">
+        <h3 style="margin:0 0 10px 0">Rytuały & Tarot</h3>
+        <label style="display:block;margin-bottom:8px">Twój alias:
+          <input id="alias" class="input" placeholder="mlodyksiaxe" />
+        </label>
+        <div class="aside-row">
+          <button class="btn" id="toggleSound">🔈 Dźwięk: ON</button>
+          <button class="btn" id="draw3">🃏 Losuj 3</button>
+          <button class="btn" id="shuffle">🔁 Tasuj</button>
+          <button class="btn" id="saveSpread">📋 Zapisz rozkład</button>
+          <button class="btn" id="clearSpread">🧽 Wyczyść</button>
+        </div>
+
+        <h4 style="margin:14px 0 6px">Tarot Księcia</h4>
+        <p class="muted" style="margin:0 0 8px">Kliknij kartę, żeby przewrócić. Na odwrocie dostaniesz <b>duży napis „Tarot: [nazwa]”</b> i <b>znaczenie na dziś</b>.</p>
+        <div class="tarot-grid" id="tarotGrid"></div>
+      </aside>
+    </main>
+
+    <footer>
+      <div>Made with <span aria-hidden="true">❤</span> by <a class="footer-link" href="#" onclick="event.preventDefault()">mlodyksiaxe</a></div>
+    </footer>
+  </div>
+
+  <script>
+    // ========= Utils =========
+    function mulberry32(a){return function(){var t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,1|t);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+    function strHash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+    function tarotCardSVGWrap(svg){ const div=document.createElement('div'); div.innerHTML=svg.trim(); return div.firstChild; }
+
+    // ========= SVG ICONS FOR TAROT (FIX for ReferenceError) =========
+    function sunSVG(){
+      return tarotCardSVGWrap(`
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="g1" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r="44" fill="url(#g1)"/>
+          <g stroke="#fde68a" stroke-width="6">
+            ${Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;const x1=100+Math.cos(a)*60;const y1=100+Math.sin(a)*60;const x2=100+Math.cos(a)*85;const y2=100+Math.sin(a)*85;return `<line x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}'/>`}).join('')}
+          </g>
+        </svg>
+      `);
+    }
+    function moonSVG(){
+      return tarotCardSVGWrap(`
+        <svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'>
+          <defs><radialGradient id='g2'><stop offset='0%' stop-color='#a78bfa'/><stop offset='100%' stop-color='#4338ca'/></radialGradient></defs>
+          <circle cx='110' cy='90' r='50' fill='url(#g2)'/>
+          <circle cx='130' cy='80' r='50' fill='#0b0b14'/>
+        </svg>
+      `);
+    }
+    function starSVG(){
+      const dots = Array.from({length:20},()=>{
+        const x=(Math.random()*200).toFixed(1); const y=(Math.random()*200).toFixed(1); const r=(Math.random()*2+0.8).toFixed(1);
+        return `<circle cx='${x}' cy='${y}' r='${r}'/>`;
+      }).join('');
+      return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><g fill='#a78bfa' opacity='0.9'>${dots}</g></svg>`);
+    }
+    function towerSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><rect x='80' y='60' width='40' height='100' fill='#6b7280'/><polygon points='70,60 130,60 100,35' fill='#9ca3af'/><polyline points='70,60 100,40 130,60' stroke='#f87171' stroke-width='4' fill='none'/></svg>`); }
+    function mageSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><circle cx='100' cy='70' r='20' fill='#a78bfa'/><rect x='80' y='90' width='40' height='60' fill='#312e81'/><line x1='140' y1='90' x2='170' y2='60' stroke='#22d3ee' stroke-width='6'/></svg>`); }
+    function chariotSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><rect x='40' y='90' width='120' height='40' rx='6' fill='#374151'/><circle cx='70' cy='140' r='10' fill='#9ca3af'/><circle cx='130' cy='140' r='10' fill='#9ca3af'/></svg>`); }
+    function foolSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><path d='M40 140 Q100 40 160 140' stroke='#22d3ee' stroke-width='6' fill='none'/><circle cx='100' cy='50' r='8' fill='#f472b6'/></svg>`); }
+    function devilSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><path d='M60 60 L100 30 L140 60' stroke='#ef4444' stroke-width='6' fill='none'/><circle cx='85' cy='95' r='6' fill='#ef4444'/><circle cx='115' cy='95' r='6' fill='#ef4444'/></svg>`); }
+    function worldSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><ellipse cx='100' cy='100' rx='70' ry='40' fill='none' stroke='#22d3ee' stroke-width='6'/><circle cx='100' cy='100' r='6' fill='#22d3ee'/></svg>`); }
+    function wheelSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><circle cx='100' cy='100' r='50' fill='none' stroke='#facc15' stroke-width='6'/><g stroke='#facc15' stroke-width='4'>${[0,90,180,270].map(a=>`<line x1='100' y1='50' x2='100' y2='150' transform='rotate(${a} 100 100)'/>`).join('')}</g></svg>`); }
+    function tempSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><rect x='60' y='60' width='80' height='80' rx='12' fill='none' stroke='#a78bfa' stroke-width='6'/><line x1='60' y1='100' x2='140' y2='100' stroke='#a78bfa' stroke-width='6'/></svg>`); }
+    function priestessSVG(){ return tarotCardSVGWrap(`<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><rect x='65' y='50' width='20' height='100' fill='#4338ca'/><rect x='115' y='50' width='20' height='100' fill='#4338ca'/><circle cx='100' cy='100' r='20' fill='#a78bfa'/></svg>`); }
+
+    // ========= DATA =========
+    const DECK = [
+      {cat:"Miłość", items:[
+        "Ktoś odpowie szybciej niż się spodziewasz — nie psuj magii nadmiarem emoji.",
+        "Daj szansę rozmowie, która już była ‘skreślona’. Plot twist in‑coming.",
+        "Uczucia rosną, gdy nie patrzysz — zajmij się sobą, reszta dołączy.",
+        "Nie myl chemii z chaosem. Stabilność też bywa seksowna.",
+        "Jeśli masz napisać — napisz dzisiaj. Jutro to inny wszechświat.",
+        "Przestań ghostować, mordo — napisz normalnie, nie bądź cwelem z memów.",
+        "Jak ktoś gra w giereczki z tobą, to już 50% romansu. Resztę dowieziecie.",
+        "Zakochaj się w swoim dniu, a reszta ludzi ogarnie klimat.",
+        "Nie szukaj ideału — szukaj kogoś, przy kim oddychasz.",
+        "Spotkanie, które odkładasz, wyjdzie lepiej niż myślisz.",
+        "Szczerość > zagadki. Powiedz, czego chcesz, ale po ludzku.",
+        "Nie gonisz? A jednak ktoś biegnie za tobą. Daj się dogonić.",
+        "Uśmiech przy ekranie to też znak — odpisz."
+      ]},
+      {cat:"Fortuna", items:[
+        "Mała decyzja przyniesie duży zwrot. Sprawdź dwa razy warunki.",
+        "Promka jest dobra, ale spokój w głowie lepszy — kup, gdy śpisz spokojnie.",
+        "Liczenie to też magia. Budżet +10 do losu.",
+        "Nie wszystko co świeci to NFT. Unikaj ‘zbyt idealnych’ okazji.",
+        "Zamień pośpiech na plan. Portfel ci podziękuje.",
+        "Nie wydawaj na głupoty, bo potem będziesz jadł zupki, królu.",
+        "Jeśli coś śmierdzi scammem — to jest scam. Nie bądź naiwniakiem.",
+        "Zainwestuj w narzędzie, które oszczędzi ci czas codziennie.",
+        "Spisz wydatki z ostatnich 3 dni — znajdziesz wyciek.",
+        "Negocjuj. Najwyżej usłyszysz ‘nie’."
+      ]},
+      {cat:"Gry", items:[
+        "Dziś aim + ruch > nowy skin. Rozgrzej dłonie, 10 min aim-treningu.",
+        "Nie tiltuj — los lubi cierpliwych. Zamknij chat, zostaw focus.",
+        "Krótsze sesje, częstsze przerwy. Mózg ci podziękuje, frag też.",
+        "Jeden dobry call robi robotę. Nie spamuj pinge'ami jak pajac.",
+        "Po trzech porażkach pauza i woda. Nie jedz własnego tiltu.",
+        "Nie kupuj battle passa, jeśli grasz raz na tydzień — to nie inwestycja, ziomuś.",
+        "Masz skill, tylko przestań alt‑tabować do TikToka.",
+        "Wybierz rolę, która wspiera team — ego off, win on.",
+        "Zagraj jedną gierkę solo‑learning: cel tylko nauka jednego zagrania.",
+        "Zrób warm‑up: 3 szybkie deathmatche albo boty."
+      ]},
+      {cat:"Zdrowie", items:[
+        "Woda + spacer 10 min = buff na cały dzień.",
+        "Sen to darmowy pay‑to‑win. Dziś nie scrolluj w łóżku.",
+        "Kofeina to zaklęcie jednorazowe — użyj mądrze.",
+        "Twoje plecy proszą o rozciąganie. Dosłownie teraz.",
+        "Jedno zdrowe danie dziś > perfekcja jutro.",
+        "Nie jesteś robotem — oddychaj, rozciągnij kark, przestań siedzieć jak gremlin.",
+        "Zjedz coś zielonego i białko, zanim odpalisz grę.",
+        "Zamień 20 min scrolla na 20 min marszu.",
+        "Wypij wodę do końca tej piosenki.",
+        "Mniej cukru po 20:00 = lepszy sen."
+      ]},
+      {cat:"Duchowość & memy", items:[
+        "Wszechświat nie jest przeciwko tobie — po prostu ma poczucie humoru.",
+        "Jeśli coś wygląda jak znak, traktuj to jak przypomnienie: oddychaj.",
+        "Magia zaczyna się tam, gdzie kończy się scroll.",
+        "Zrób mały rytuał: 3 rzeczy, za które dziękujesz. Zmienia algorytm dnia.",
+        "‘Nie klikaj’ to zwykle zaproszenie. Ale nie dzisiaj. (Serio.)",
+        "Jak świat daje bana, robimy smurf konto — inaczej, nie agresywniej.",
+        "Karma to nie Uber — nie przyjeżdża na żądanie. Rób swoje.",
+        "Gdy nie wiesz, wybierz życzliwość. Zawsze pasuje."
+      ]},
+      {cat:"Ostrzeżenie", items:[
+        "Twoje ‘później’ zjada marzenia. Zamień jedno ‘później’ na ‘teraz’.",
+        "Nie każdy problem jest twój. Oddaj ludziom ich bagaż.",
+        "Gdy coś rani — ogranicz ekspozycję, zanim zaczniesz analizować.",
+        "Nie wchodź w dyskusję, którą i tak przegrasz z algorytmem.",
+        "Zadbaj o backup. Los kocha sprawdzać czujność.",
+        "Uważaj na ‘kolego, mam deal życia’ — to jest side quest do straty hajsu.",
+        "Nie bierz na siebie cudzego deadline’u.",
+        "Zamknij jedną kartę przeglądarki. Tę najgłośniejszą."
+      ]},
+      {cat:"Wulgarno‑ziomkowe", items:[
+        "Dziś to ty jesteś bossem, a reszta niech nie sapie — rób swoje, królu.",
+        "Jak coś cię wkurwia, to to przytnij. Nożyczki w dłoń, cyk.",
+        "Masz to ogarnąć jak człowiek, a nie jak zmęczony kebab. Dawaj.",
+        "Nie liż problemów, tylko je gryź. Kłap i lecimy dalej.",
+        "Kto nie ryzykuje, ten popija herbatkę — a my robimy kawę bez cukru i wjazd.",
+        "Jak komuś nie pasuje — niech nie patrzy. Ty patrz do przodu.",
+        "Nie marnuj dziś energii na pierdoły. Wersja PRO ciebie ma robotę do zrobienia.",
+        "Wychodzisz z piwnicy, świeże powietrze, świeża głowa."
+      ]}
+    ];
+
+    const TAROT = [
+      {name:"Słońce", base:"Pełna moc. Rób swoje, świeć i nie przepraszaj.", svg: sunSVG()},
+      {name:"Księżyc", base:"Niejasno? Zaufaj intuicji, nie randomom z neta.", svg: moonSVG()},
+      {name:"Głupiec", base:"Nowy start, beka i spontaniczne decyzje (ale nie głupoty z kartą).", svg: foolSVG()},
+      {name:"Wieża", base:"Coś walnie. Trudno — zbudujesz lepsze.", svg: towerSVG()},
+      {name:"Mag", base:"Masz narzędzia. Teraz tylko skill‑check.", svg: mageSVG()},
+      {name:"Umiarkowanie", base:"Spokój, ziomuś. Dwie kawy to już dużo.", svg: tempSVG()},
+      {name:"Gwiazda", base:"Nadzieja ON. Włącz tryb marzyciel + akcja.", svg: starSVG()},
+      {name:"Rydwan", base:"Tempo i cel. Nie skręcaj do dram.", svg: chariotSVG()},
+      {name:"Diabeł", base:"Pokusa. Nie klikaj ‘kup teraz’.", svg: devilSVG()},
+      {name:"Świat", base:"Zamknięcie etapu. Gratki, następny level.", svg: worldSVG()},
+      {name:"Koło Fortuny", base:"Random seed poszedł w górę. Wykorzystaj okno.", svg: wheelSVG()},
+      {name:"Kapłanka", base:"Ciszej znaczy mądrzej. Słuchaj między wierszami.", svg: priestessSVG()},
+    ];
+
+    // ========= Elements =========
+    const els = {
+      sphere: document.getElementById('sphere'),
+      fortuneText: document.getElementById('fortuneText'),
+      fortuneCat: document.getElementById('fortuneCat'),
+      luckVal: document.getElementById('luckVal'),
+      luckFill: document.getElementById('luckFill'),
+      reroll: document.getElementById('reroll'),
+      share: document.getElementById('share'),
+      copy: document.getElementById('copy'),
+      alias: document.getElementById('alias'),
+      tarotGrid: document.getElementById('tarotGrid'),
+      dont: document.getElementById('dont'),
+      toggleSound: document.getElementById('toggleSound'),
+      draw3: document.getElementById('draw3'),
+      shuffle: document.getElementById('shuffle'),
+      saveSpread: document.getElementById('saveSpread'),
+      clearSpread: document.getElementById('clearSpread'),
+      challengeBtn: document.getElementById('challengeBtn'),
+      challengeShare: document.getElementById('challengeShare'),
+      challengeText: document.getElementById('challengeText'),
+      tickerTrack: document.getElementById('tickerTrack'),
+      constellation: document.getElementById('constellation'),
+      regenConstellation: document.getElementById('regenConstellation'),
+      saveConstellation: document.getElementById('saveConstellation'),
+      countdown: document.getElementById('countdown'),
+      affirmation: document.getElementById('affirmation'),
+      newAff: document.getElementById('newAff'),
+      copyAff: document.getElementById('copyAff'),
+    };
+
+    // ========= Sound =========
+    let actx, mute=false;
+    function ctx(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); return actx }
+    function beep({from=400,to=1200,duration=0.18,type='sine',gain=0.05}){ if(mute) return; const a=ctx(); const o=a.createOscillator(); const g=a.createGain(); o.type=type; o.frequency.value=from; o.frequency.linearRampToValueAtTime(to, a.currentTime+duration); g.gain.value=gain; g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime+duration); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+duration); }
+    function whoosh(){ if(mute) return; const a=ctx(); const n=a.createBuffer(1, a.sampleRate*0.25, a.sampleRate); const d=n.getChannelData(0); for(let i=0;i<d.length;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2); } const s=a.createBufferSource(); const g=a.createGain(); g.gain.value=0.04; g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime+0.25); s.buffer=n; s.connect(g).connect(a.destination); s.start(); }
+
+    // ========= Fortune =========
+    function baseSeed(){ const alias = (localStorage.getItem('wk_alias')||'mlodyksiaxe').trim(); const salt = Math.floor(Math.random()*1e9); const seedString = alias + '|' + salt + '|' + Date.now(); return strHash(seedString); }
+    function pickFortune(seed){ const rng = mulberry32(seed); const deckIdx = Math.floor(rng()*DECK.length); const items = DECK[deckIdx].items; const itemIdx = Math.floor(rng()*items.length); const luck = Math.floor(rng()*101); return {text: items[itemIdx], cat: DECK[deckIdx].cat, luck}; }
+    function animateSphere(){ els.sphere.animate([{ transform:'scale(0.98)', filter:'brightness(0.9) saturate(1.1)' },{ transform:'scale(1.00)', filter:'brightness(1) saturate(1.3)' },{ transform:'scale(0.99)', filter:'brightness(0.96) saturate(1.1)' },],{duration:900, easing:'cubic-bezier(.22,.8,.26,.99)'}); const sparkle = document.createElement('div'); const size = 6 + Math.random()*10; sparkle.style.position='absolute'; sparkle.style.left=(10+Math.random()*80)+'%'; sparkle.style.top=(10+Math.random()*80)+'%'; sparkle.style.width=sparkle.style.height=size+'px'; sparkle.style.borderRadius='50%'; sparkle.style.boxShadow='0 0 14px #a78bfa, 0 0 28px #a78bfa55'; sparkle.style.background='#fff'; sparkle.style.opacity='0.9'; els.sphere.appendChild(sparkle); sparkle.animate([{transform:'scale(0.6)',opacity:0},{transform:'scale(1.2)',opacity:1},{transform:'scale(0.1)',opacity:0}],{duration:1000}); setTimeout(()=>sparkle.remove(),1000); }
+    function renderFortune(f){ els.fortuneText.textContent = f.text; els.fortuneCat.textContent = '— '+f.cat+' —'; els.luckVal.textContent = f.luck+'%'; requestAnimationFrame(()=>{ els.luckFill.style.width = f.luck+'%'; }); animateSphere(); }
+    function refreshFortune(){ renderFortune(pickFortune(baseSeed())); whoosh(); }
+
+    // ========= EXTRA FEATURE: Kosmiczne Wyzwanie Dnia =========
+    const CHALLENGES = [
+      'Wypij szklankę wody i rozciągnij kark 30s.',
+      'Napisz 1 pozytywną wiadomość do znajomego.',
+      '10 przysiadów albo 10 pompek — wybierz.',
+      'Wyłącz powiadomienia na 15 minut i odetchnij.',
+      'Posprzątaj 1 mały obszar (biurko/kieszeń).',
+      'Zapisz jedną rzecz, za którą dziękujesz dziś.',
+      'Wyjdź na 5 minut na świeże powietrze.',
+      'Uśmiechnij się do kasjera/kasjerki i powiedz „dzięki”.',
+      'Zamknij oczy na 30s i policz oddechy do 10.',
+      'Wyślij komuś mema, który poprawi mu dzień.'
+    ];
+    function rollChallenge(){
+      const pick = CHALLENGES[Math.floor(Math.random()*CHALLENGES.length)];
+      els.challengeText.textContent = pick;
+      beep({from:500,to:900,duration:0.12,type:'triangle',gain:0.05});
+    }
+    els.challengeBtn.addEventListener('click', rollChallenge);
+    els.challengeShare.addEventListener('click', async()=>{
+      try{ await navigator.clipboard.writeText('Kosmiczne wyzwanie: '+els.challengeText.textContent); toast('Wyzwanie skopiowane 📋'); }
+      catch{ toast('Nie udało się skopiować.'); }
+    });
+
+    // ========= Tarot: render + dynamic meaning =========
+    let currentSpread = [];
+    function meaningFor(cardIndex){
+      const alias = (localStorage.getItem('wk_alias')||'mlodyksiaxe').trim();
+      const today = new Date(); const z=n=>String(n).padStart(2,'0');
+      const dayKey = `${today.getFullYear()}-${z(today.getMonth()+1)}-${z(today.getDate())}`;
+      const seed = strHash(alias + '|' + dayKey + '|' + cardIndex);
+      const rng = mulberry32(seed);
+      const tones = ['spokojny buff','mocny znak','lekki dym','ostrzeżenie','fart jak cholera','czas na reset','rozbieg i ogień','cisza, ale wymowna','zielone światło','zachowaj spokój'];
+      const actions = ['zrób 1 mały krok','odpuść dramę','postaw granice','dokończ jedną rzecz','napisz do jednej osoby','zrób 10 min ruchu','odłóż telefon','prześpij się 20 min','sprawdź plan na jutro','zrób 5 oddechów box breathing'];
+      const tone = tones[Math.floor(rng()*tones.length)];
+      const act = actions[Math.floor(rng()*actions.length)];
+      return { tone, act };
+    }
+    function renderTarot(){
+      els.tarotGrid.innerHTML=''; currentSpread = [];
+      TAROT.forEach((card, idx)=>{
+        const el=document.createElement('div'); el.className='tarot'; el.dataset.idx=idx;
+        const inner=document.createElement('div'); inner.className='inner';
+        const front = document.createElement('div'); front.className='face front'; front.appendChild(card.svg);
+        const back = document.createElement('div'); back.className='face back';
+        back.innerHTML = `<div>
+          <div style="font-weight:800;letter-spacing:.08em">TAROT: ${card.name}</div>
+          <div class="cap" style="margin-top:4px">${card.base}</div>
+          <div class="cap" data-today style="margin-top:6px"></div>
+        </div>`;
+        inner.appendChild(front); inner.appendChild(back); el.appendChild(inner);
+        el.addEventListener('click',()=>{
+          const flipped = el.classList.toggle('is-flipped');
+          if(flipped){
+            const m = meaningFor(idx);
+            back.querySelector('[data-today]').textContent = `Dziś: ${m.tone} — ${m.act}.`;
+            beep({from:220,to:660,duration:0.15,type:'triangle',gain:0.06});
+            if(!currentSpread.includes(idx)) currentSpread.push(idx);
+          }
+        });
+        els.tarotGrid.appendChild(el);
+      })
+    }
+
+    // ========= Controls (right) =========
+    els.toggleSound.addEventListener('click',()=>{ mute=!mute; els.toggleSound.textContent = mute? '🔇 Dźwięk: OFF' : '🔈 Dźwięk: ON'; });
+    els.shuffle.addEventListener('click',()=>{
+      const cards=[...els.tarotGrid.children];
+      for(let i=cards.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); els.tarotGrid.appendChild(cards[j]); cards.splice(j,1); }
+      beep({from:300,to:900,duration:0.12,type:'sawtooth',gain:0.04});
+    });
+    els.draw3.addEventListener('click',()=>{
+      const cards=[...els.tarotGrid.children];
+      cards.forEach(c=>c.classList.remove('is-flipped'));
+      currentSpread=[];
+      const picks=new Set();
+      while(picks.size<3 && picks.size<cards.length){ picks.add(Math.floor(Math.random()*cards.length)); }
+      picks.forEach(i=>{ const card=cards[i]; card.click(); });
+    });
+    els.saveSpread.addEventListener('click',async ()=>{
+      if(!currentSpread.length){ toast('Najpierw odwróć jakieś karty.'); return; }
+      const names=currentSpread.map(i=>TAROT[i].name).join(', ');
+      const today = new Date().toLocaleDateString();
+      const text = `Rozkład (${today}): ${names}`;
+      try{ await navigator.clipboard.writeText(text); toast('Zapisano rozkład do schowka 📋'); }
+      catch{ toast('Nie udało się skopiować.'); }
+    });
+    els.clearSpread.addEventListener('click',()=>{
+      currentSpread=[]; [...els.tarotGrid.children].forEach(c=>c.classList.remove('is-flipped'));
+    });
+
+    // ========= Actions (left) =========
+    document.getElementById('reroll').addEventListener('click', ()=>{ refreshFortune(); beep({from:880,to:440,duration:0.12,type:'square',gain:0.04}); });
+    document.getElementById('share').addEventListener('click', async ()=>{
+      const payload = `${els.fortuneCat.textContent}  ${els.fortuneText.textContent}  (Szczęście: ${els.luckVal.textContent})`;
+      try{ if(navigator.share){ await navigator.share({title:'Wróżbita Książe', text: payload}); } else { await navigator.clipboard.writeText(payload); toast('Skopiowano ✨'); } }
+      catch{ toast('Udostępnianie anulowane.'); }
+    });
+    document.getElementById('copy').addEventListener('click', async ()=>{
+      const payload = `${els.fortuneCat.textContent}  ${els.fortuneText.textContent}  (Szczęście: ${els.luckVal.textContent})`;
+      try{ await navigator.clipboard.writeText(payload); toast('Skopiowano ✂️'); }catch{ toast('Nie udało się skopiować.'); }
+    });
+
+    // ======== Ticker / Konstelacja / Affirmacje ========
+    const TICKER_TEXTS = [
+      'Pamiętaj: mały krok > wielki plan.',
+      'Los kocha przygotowanych. Zapisz jedno zadanie.',
+      'Nie karm dramy. Oddychaj.',
+      'Zostaw scroll na później. Teraz ty.',
+      'Szczęście lubi porządek — 2 min sprzątania.',
+      'Woda, ruch, sen. Magia podstawowa.',
+      'Jeśli czujesz znak — to znak.',
+      'Dziś liczysz exp, nie lajki.',
+      'Krócej, ale częściej — działa.',
+      'Zamknij jedną kartę w głowie i w przeglądarce.'
+    ];
+    function buildTicker(){
+      const arr = [...TICKER_TEXTS, ...DECK.flatMap(d=>d.items.slice(0,1))];
+      els.tickerTrack.innerHTML = '';
+      const half = [...arr, ...arr];
+      half.forEach(txt=>{
+        const span = document.createElement('span');
+        span.className='tick';
+        span.textContent = '✦ ' + txt;
+        els.tickerTrack.appendChild(span);
+      });
+    }
+
+    function drawConstellation(){
+      const c = els.constellation; const ctx = c.getContext('2d');
+      const alias = (localStorage.getItem('wk_alias')||'mlodyksiaxe').trim();
+      const seed = strHash(alias) % 1000000; const rng = mulberry32(seed);
+      const W = c.width, H = c.height;
+      ctx.clearRect(0,0,W,H);
+      const stars = Array.from({length: 60}, ()=>({ x: Math.floor(rng()*W), y: Math.floor(rng()*H), r: rng()*1.6 + 0.4 }));
+      stars.forEach(s=>{ ctx.beginPath(); ctx.fillStyle = 'rgba(234,219,255,'+(0.4+rng()*0.4)+')'; ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); });
+      const key = stars.filter((_,i)=>i%Math.floor(3+rng()*3)===0).slice(0,12);
+      ctx.strokeStyle='rgba(167,139,250,0.8)'; ctx.lineWidth=1.4; ctx.beginPath();
+      key.forEach((s,i)=>{ if(i===0) ctx.moveTo(s.x,s.y); else ctx.lineTo(s.x,s.y); });
+      ctx.stroke();
+      key.forEach(s=>{ ctx.beginPath(); ctx.fillStyle='rgba(250,204,21,0.9)'; ctx.arc(s.x,s.y,2.2,0,Math.PI*2); ctx.fill(); });
+    }
+    els.regenConstellation.addEventListener('click', ()=>{ localStorage.setItem('wk_alias', (els.alias.value||'mlodyksiaxe')); drawConstellation(); beep({from:300,to:800,duration:0.12,type:'sine',gain:0.04}); });
+    els.saveConstellation.addEventListener('click', ()=>{ const link = document.createElement('a'); link.download = 'konstelacja.png'; link.href = els.constellation.toDataURL('image/png'); link.click(); });
+
+    function updateCountdown(){
+      const now = new Date();
+      const midnight = new Date(now); midnight.setHours(24,0,0,0);
+      const ms = midnight - now; const s = Math.floor(ms/1000)%60; const m = Math.floor(ms/60000)%60; const h = Math.floor(ms/3600000);
+      const pad = n=>String(n).padStart(2,'0');
+      els.countdown.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+    setInterval(updateCountdown, 1000);
+
+    const AFFS = [
+      'Oddycham. Robię mały krok. To wystarczy.',
+      'Skupiam się na jednej rzeczy.',
+      'Mam wpływ na swój nastrój.',
+      'Odpuszczam to, co mnie nie karmi.',
+      'Dziś dbam o ciało i sen.',
+      'Każdy retry to nauka.',
+      'Cisza też jest odpowiedzią.',
+      'Mogę zacząć od nowa w każdym momencie.'
+    ];
+    els.newAff.addEventListener('click', ()=>{ els.affirmation.textContent = AFFS[Math.floor(Math.random()*AFFS.length)]; });
+    els.copyAff.addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(els.affirmation.textContent); toast('Skopiowano afirmację 📋'); }catch{ toast('Nie udało się skopiować.'); } });
+
+    // ========= Alias / Init / Easter =========
+    els.alias.value = localStorage.getItem('wk_alias')||'mlodyksiaxe';
+    els.alias.addEventListener('change', ()=>{ localStorage.setItem('wk_alias', els.alias.value.trim()); refreshFortune(); renderTarot(); buildTicker(); drawConstellation(); });
+
+    els.dont.addEventListener('click', ()=>{ document.body.animate([{filter:'hue-rotate(0deg)'},{filter:'hue-rotate(360deg)'}],{duration:1200}); toast('Powiedziałem: nie klikaj 😼'); for(let i=0;i<12;i++) setTimeout(()=>document.getElementById('reroll').click(), i*120); });
+
+    function toast(msg){ const t=document.createElement('div'); t.textContent=msg; t.className='fade-in'; t.style.position='fixed';t.style.left='50%';t.style.bottom='24px';t.style.transform='translateX(-50%)'; t.style.background='#0b0b14ee';t.style.border='1px solid #ffffff22';t.style.padding='10px 14px';t.style.borderRadius='12px'; t.style.boxShadow='0 10px 24px #000000aa';t.style.zIndex=9999; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+
+    (function init(){ refreshFortune(); renderTarot(); buildTicker(); drawConstellation(); updateCountdown(); })();
+
+    // ========= Lightweight TESTS =========
+    // 1) Functions defined
+    console.assert(typeof sunSVG === 'function' && typeof moonSVG === 'function', 'Tarot SVG functions missing');
+    // 2) Tarot renders expected count
+    setTimeout(()=>{
+      const count = document.querySelectorAll('#tarotGrid .tarot').length;
+      console.assert(count === TAROT.length, `Tarot render count mismatch: ${count} vs ${TAROT.length}`);
+      // 3) Flip first card populates text
+      const first = document.querySelector('#tarotGrid .tarot');
+      if(first){
+        first.click();
+        const txt = first.querySelector('[data-today]')?.textContent || '';
+        console.assert(txt.includes('Dziś:'), 'Flip did not set today meaning');
+      }
+    }, 0);
+  </script>
+</body>
+</html>
